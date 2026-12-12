@@ -3,6 +3,8 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
 jobs:
   source-branch:
     runs-on: ubuntu-latest
@@ -15,3 +17,12 @@ jobs:
             staging|hotfix/*) echo "ok: $HEAD_REF" ;;
             *) echo "::error::main only accepts PRs from staging or hotfix/*. This PR comes from $HEAD_REF."; exit 1 ;;
           esac
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/workflows
+      - name: Repository syncs staging after main
+        run: |
+          test -f .github/workflows/sync-staging.yml || {
+            echo "::error::Missing .github/workflows/sync-staging.yml (calls CavemanGames/.github sync-staging). Copy it from the template repository."
+            exit 1
+          }
