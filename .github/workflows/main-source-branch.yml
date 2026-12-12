@@ -1,0 +1,17 @@
+name: main-source-branch
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+jobs:
+  source-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only staging or hotfix/* can merge into main
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            staging|hotfix/*) echo "ok: $HEAD_REF" ;;
+            *) echo "::error::main only accepts PRs from staging or hotfix/*. This PR comes from $HEAD_REF."; exit 1 ;;
+          esac
