@@ -1,0 +1,32 @@
+name: sync-staging
+# Reusable: after anything lands on main (a hotfix above all), bring it into staging.
+on:
+  workflow_call:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Merge main into staging
+        run: |
+          if ! git ls-remote --exit-code --heads origin staging >/dev/null; then
+            echo "No staging branch in this repository."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q staging
+          git pull -q origin staging
+          if git diff --quiet HEAD origin/main; then
+            echo "staging already has everything in main."; exit 0
+          fi
+          if git merge --no-edit origin/main; then
+            git push origin staging
+          else
+            git merge --abort
+            echo "::error::main could not be merged into staging automatically (conflict). Fix by hand: git checkout staging && git pull && git merge origin/main, resolve, push."
+            exit 1
+          fi
