@@ -27,6 +27,26 @@ the source branch is not `staging` or `hotfix/*`, or when the repository has no
 `.github/workflows/sync-staging.yml`. To add that file to a new repository: **Actions > New
 workflow > Sync staging after main** (from `workflow-templates/`), with no changes.
 
+### Settings for a new repository
+
+Without these, `sync-staging` ends in **Startup failure** (the shared workflow uses
+`actions/checkout@v4`, a tag, not a commit SHA) or the PR into `main` stays blocked.
+
+**Settings > Actions > General**
+
+- Actions permissions: **Allow all actions and reusable workflows**.
+- **Require actions to be pinned to a full-length commit SHA**: off.
+- Workflow permissions: **Read and write permissions**.
+
+**Settings > Rules > Rulesets** (repository rulesets, on top of the organization ones)
+
+- Quality gate on `main` only, never on `staging`: pull request with 0 approvals, merge method
+  **Merge** only, required checks = the repository's CI jobs (for example `Unit Tests (JUnit)`
+  and `Build Debug APK`). Do not list a check whose workflow no longer exists: the PR then waits
+  for it forever.
+- `staging` takes no pull request rule: the `sync-staging` bot pushes to it. Protect it only
+  against deletion and force-push.
+
 ## Stats cards
 
 - Private repositories only add to totals: no names, descriptions or per-repository numbers are
