@@ -1,7 +1,11 @@
 name: sync-staging
-# Reusable: after anything lands on main (a hotfix above all), bring it into staging.
+# Reusable: after a hotfix lands on main, bring it into staging. A PR from
+# staging needs no sync and is skipped. The push trigger runs the same job
+# for this repository's own staging.
 on:
   workflow_call:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
@@ -20,9 +24,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q staging
           git pull -q origin staging
-          if git diff --quiet HEAD origin/main; then
-            echo "staging already has everything in main."; exit 0
+          # Only a hotfix needs this. A PR from staging lands on main as a
+          # merge commit whose work staging already has, so main then holds
+          # no commit of its own beyond merges, and staging is left alone.
+          own=$(git rev-list --no-merges origin/staging..origin/main)
+          if [ -z "$own" ]; then
+            echo "main has no commits of its own (it came from staging): nothing to sync."; exit 0
           fi
+          echo "main has commits staging lacks (a hotfix):"; git log --oneline --no-merges origin/staging..origin/main
           if git merge --no-edit origin/main; then
             git push origin staging
           else
