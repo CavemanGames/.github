@@ -1,11 +1,14 @@
 name: sync-staging
-# Reusable: after anything lands on main (a hotfix above all), bring it into staging.
+# Reusable, called on every push to main and to staging.
+# - main: after anything lands on main (a hotfix above all), bring it into staging.
+# - staging: delete the work branches that push merged into staging.
 on:
   workflow_call:
 permissions:
   contents: write
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,3 +33,40 @@ jobs:
             echo "::error::main could not be merged into staging automatically (conflict). Fix by hand: git checkout staging && git pull && git merge origin/main, resolve, push."
             exit 1
           fi
+
+  clean:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Delete work branches merged into staging
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          zero=0000000000000000000000000000000000000000
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "$zero" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No earlier staging commit to compare with: nothing to clean."; exit 0
+          fi
+          declare -A done_refs
+          # Only a branch whose tip is a merged-in parent of a merge commit this push
+          # brought to staging. A branch just created from staging, or one with new
+          # commits since its merge, points elsewhere and is kept.
+          for m in $(git rev-list --merges "$BEFORE..$AFTER"); do
+            for p in $(git rev-list --parents -n 1 "$m" | cut -d' ' -f3-); do
+              for ref in $(git for-each-ref --format='%(refname:strip=3)' --points-at "$p" refs/remotes/origin); do
+                case "$ref" in HEAD|main|staging) continue ;; esac
+                [ -n "${done_refs[$ref]:-}" ] && continue
+                done_refs[$ref]=1
+                if git push -q origin --delete "$ref"; then
+                  echo "Deleted $ref: merged into staging by $(git rev-parse --short "$m")."
+                else
+                  echo "::warning::Could not delete $ref (protected?). Delete it by hand if it is done."
+                fi
+              done
+            done
+          done
+          [ ${#done_refs[@]} -eq 0 ] && echo "No merged work branch to delete."
+          exit 0
