@@ -10,7 +10,7 @@ Organization profile of **Cave Man's Development Studio** on GitHub.
 | `scripts/org-stats.mjs` | Reads every org repository through the GitHub API and writes the two cards |
 | `.github/workflows/org-stats.yml` | Runs the script every Monday, on demand and when the script changes |
 | `.github/workflows/main-source-branch.yml` | Required on every PR into `main` by the organization ruleset: checks where the PR comes from and that the repository syncs staging |
-| `.github/workflows/sync-staging.yml` | Shared workflow that merges `main` into `staging` when their contents differ (after a hotfix) |
+| `.github/workflows/sync-staging.yml` | Shared workflow: on `main`, merges `main` into `staging` when their contents differ (after a hotfix); on `staging`, deletes the work branches that push merged in |
 | `workflow-templates/sync-staging.yml` | The caller every repository adds, offered in each repository's Actions tab |
 
 ## Branch flow (every repository)
@@ -21,6 +21,12 @@ Organization profile of **Cave Man's Development Studio** on GitHub.
    After every change on `main`, the repository's `sync-staging.yml` calls the shared workflow
    here, which merges `main` into `staging` only when their contents differ. After a PR from
    `staging` they are the same, so nothing happens.
+4. Merge a work branch into `staging` with `git merge --no-ff`. On that push, the same
+   `sync-staging.yml` deletes the branch on GitHub. It deletes only a branch whose tip is the
+   merged-in side of a merge commit that push brought, so a branch just created from `staging`,
+   one with commits added after its merge, or a fast-forward merge are left alone. A protected
+   branch is not deleted (the run shows a warning). Branches that come in by PR (`hotfix/*`)
+   are deleted by GitHub itself (setting below).
 
 The organization ruleset on `main` runs `main-source-branch.yml` on every PR and fails it when
 the source branch is not `staging` or `hotfix/*`, or when the repository has no
@@ -37,6 +43,14 @@ Without these, `sync-staging` ends in **Startup failure** (the shared workflow u
 - Actions permissions: **Allow all actions and reusable workflows**.
 - **Require actions to be pinned to a full-length commit SHA**: off.
 - Workflow permissions: **Read and write permissions**.
+
+**Settings > General > Pull Requests**
+
+- **Automatically delete head branches**: on. GitHub has no organization-wide switch for it;
+  to turn it on in every repository at once, run with your own `gh` login:
+  `gh repo list CavemanGames --no-archived --limit 200 --json nameWithOwner -q '.[].nameWithOwner' | xargs -I{} gh api -X PATCH repos/{} -F delete_branch_on_merge=true --silent`.
+  `staging` is not deleted after its PR into `main`, because the rulesets protect it from
+  deletion.
 
 **Settings > Rules > Rulesets** (repository rulesets, on top of the organization ones)
 
