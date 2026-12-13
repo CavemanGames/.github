@@ -46,9 +46,16 @@ Without these, `sync-staging` ends in **Startup failure** (the shared workflow u
 
 **Settings > General > Pull Requests**
 
-- **Automatically delete head branches**: on. GitHub has no organization-wide switch for it;
-  to turn it on in every repository at once, run with your own `gh` login:
-  `gh repo list CavemanGames --no-archived --limit 200 --json nameWithOwner -q '.[].nameWithOwner' | xargs -I{} gh api -X PATCH repos/{} -F delete_branch_on_merge=true --silent`.
+- **Allow merge commits**: on. **Allow squash merging** and **Allow rebase merging**: off. A
+  squash or rebase puts `staging`'s work on `main` as new commits, so `staging` no longer
+  contains `main`'s history and its next PR into `main` conflicts; `sync-staging` does not catch
+  it, because the content is the same. The rulesets allow only merge, but an admin with bypass
+  can still squash while the repository offers it; turning it off here removes the option for
+  everyone. (Happened in `glicokids`: PR #51 was squashed and PR #52 conflicted.)
+- **Automatically delete head branches**: on.
+- GitHub has no organization-wide switch for these. To set them in every repository at once,
+  run with your own `gh` login:
+  `gh repo list CavemanGames --no-archived --limit 200 --json nameWithOwner -q '.[].nameWithOwner' | xargs -I{} gh api -X PATCH repos/{} -F allow_merge_commit=true -F allow_squash_merge=false -F allow_rebase_merge=false -F delete_branch_on_merge=true --silent`.
   `staging` is not deleted after its PR into `main`, because the rulesets protect it from
   deletion.
 
