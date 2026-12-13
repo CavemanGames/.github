@@ -1,0 +1,8 @@
+{
+  "name": "Sync staging after main",
+  "description": "Required in every Cave Man's repository: after anything lands on main, merge it into staging through the shared CavemanGames/.github workflow.",
+  "iconName": "octicon git-merge",
+  "categories": [
+    "Automation"
+  ]
+}

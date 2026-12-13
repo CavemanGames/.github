@@ -9,6 +9,21 @@ Organization profile of **Cave Man's Development Studio** on GitHub.
 | `profile/stats.svg`, `profile/languages.svg` | Stats cards, generated (do not edit by hand) |
 | `scripts/org-stats.mjs` | Reads every org repository through the GitHub API and writes the two cards |
 | `.github/workflows/org-stats.yml` | Runs the script every Monday, on demand and when the script changes |
+| `.github/workflows/main-source-branch.yml` | Required on every PR into `main` by the organization ruleset: checks where the PR comes from and that the repository syncs staging |
+| `.github/workflows/sync-staging.yml` | Shared workflow that merges `main` into `staging` after every change on `main` |
+| `workflow-templates/sync-staging.yml` | The caller every repository adds, offered in each repository's Actions tab |
+
+## Branch flow (every repository)
+
+1. Work branches merge into `staging` without a pull request, after the CI suite runs locally.
+2. Only `main` takes pull requests, from `staging` or `hotfix/*`. CI runs on GitHub for that PR.
+3. After anything lands on `main`, the repository's `sync-staging.yml` merges `main` into
+   `staging` through the shared workflow here.
+
+The organization ruleset on `main` runs `main-source-branch.yml` on every PR and fails it when
+the source branch is not `staging` or `hotfix/*`, or when the repository has no
+`.github/workflows/sync-staging.yml`. To add that file to a new repository: **Actions > New
+workflow > Sync staging after main** (from `workflow-templates/`), with no changes.
 
 ## Stats cards
 

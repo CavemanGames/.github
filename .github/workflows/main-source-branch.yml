@@ -23,6 +23,6 @@ jobs:
       - name: Repository syncs staging after main
         run: |
           test -f .github/workflows/sync-staging.yml || {
-            echo "::error::Missing .github/workflows/sync-staging.yml (calls CavemanGames/.github sync-staging). Copy it from the template repository."
+            echo "::error::Missing .github/workflows/sync-staging.yml (calls CavemanGames/.github sync-staging). Add it from Actions > New workflow > Sync staging after main, or copy workflow-templates/sync-staging.yml from CavemanGames/.github."
             exit 1
           }
