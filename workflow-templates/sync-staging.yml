@@ -1,0 +1,12 @@
+name: sync-staging
+# After a hotfix lands on main, bring it into staging. A PR from staging
+# needs no sync and the shared job skips it.
+# The logic lives once, for every Cave Man's project, in CavemanGames/.github.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    uses: CavemanGames/.github/.github/workflows/sync-staging.yml@main
