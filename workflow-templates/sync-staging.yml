@@ -1,6 +1,9 @@
 name: sync-staging
 # After anything lands on main (a hotfix above all), bring it into staging.
 # The logic lives once, for every Cave Man's project, in CavemanGames/.github.
+# Needs Settings > Actions > General: "Allow all actions and reusable workflows",
+# "Require actions to be pinned to a full-length commit SHA" off, and
+# "Read and write permissions". Otherwise the run ends in "Startup failure".
 on:
   push:
     branches: [main]
